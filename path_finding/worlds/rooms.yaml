@@ -1,0 +1,26 @@
+# Office floor plan: three rooms joined by doorways, plus a dead-end
+# alcove in the middle room. The straight line from start to goal goes
+# through walls, so the robot must plan a route through the doors.
+# (Try potential fields here too: the alcove and walls make it get stuck.)
+world:
+  height: 50
+  width: 50
+  step_time: 0.1
+  sample_time: 0.1
+  offset: [0, 0]
+  collision_mode: 'stop'                  # crashing into a wall stops the robot
+  obstacle_map: 'path_finding/worlds/maps/rooms.png'           # path is relative to the repo root
+
+robot:
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [3, 3, 0]
+    goal: [47.5, 47.5, 0]
+    goal_threshold: 0.3
+    vel_max: [2.0, 2.0]
+    vel_min: [-2.0, -2.0]
+    color: royalblue
+    plot:
+      show_trajectory: true
+      show_goal: true
+
