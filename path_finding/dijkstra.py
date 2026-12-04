@@ -1,0 +1,119 @@
+from typing import Dict
+import numpy as np
+import math
+import heapq
+
+from path_finding.grid import Cell, reconstruct_path
+
+def find_neighbors(grid: np.ndarray, current: Cell, processed: set, g_score: dict, occupancy: int = 100) -> Dict[Cell, int]:
+    length, width = grid.shape
+
+    # all 8 surrounding cells as (dx, dy, cost)
+    # cost is distance x10 to keep integers: straight = 1 -> 10, diagonal = sqrt(2) -> 14
+    moves = [
+        (-1, 0, 10), (1, 0, 10), (0, -1, 10), (0, 1, 10),
+        (-1, -1, 14), (-1, 1, 14), (1, -1, 14), (1, 1, 14),
+    ]
+
+    neighbors = {}
+    for dx, dy, cost in moves:
+        neighbor = (current[0] + dx, current[1] + dy)
+
+        # skip cells already processed, outside the grid, or occupied
+        if neighbor in processed:
+            continue
+        if not (0 <= neighbor[0] < length and 0 <= neighbor[1] < width):
+            continue
+        if grid[neighbor[0], neighbor[1]] == occupancy:
+            continue
+
+        neighbors[neighbor] = g_score[current] + cost
+
+    return neighbors
+
+def heuristic(current: Cell, goal: Cell) -> int:
+    # using octile distance formula
+    delta_x = abs(goal[0] - current[0])
+    delta_y = abs(goal[1] - current[1])
+    
+    
+    h_octile = 10 * max(delta_x, delta_y) + 4 * min(delta_x, delta_y)
+
+    return h_octile 
+
+def dijkstra(grid: np.ndarray, start: Cell, goal: Cell) -> tuple[list[Cell], list[Cell]]:
+    goal_reached = False
+    g_score = {}
+    g_score[start] = 0
+
+    processed = set()
+    explored_history = []
+    parent = {}
+    parent[start] = None
+
+    # use heapq.heapush(heap, value)
+    # lowest f first, then lowest H
+    heap = []
+    heapq.heappush(heap, (0 , start))
+
+    while heap:
+        current_g, current_cell = heapq.heappop(heap)
+
+        # If processed, skip it
+        if current_cell in processed:
+            continue
+        
+        # Mark curernt cell as processed
+        processed.add(current_cell)
+        explored_history.append(current_cell)
+
+        # check if its the goal
+        if current_cell == goal:
+            goal_reached = True
+            break
+
+        neighbors = find_neighbors(grid, current_cell, processed, g_score)
+        
+        for neighbor in neighbors:
+            # use .get in case first time reaching this cell
+            # use infinity as any real path better than current one
+            best_score = g_score.get(neighbor, math.inf) 
+            neighbor_score = neighbors[neighbor]
+            
+            # if cell seen before and new path is cheaper
+            # update G score and parent and push to heap
+            if best_score > neighbor_score:
+                g_score[neighbor] = neighbor_score
+                parent[neighbor] = current_cell
+                
+                heapq.heappush(heap, (neighbor_score, neighbor))
+
+    path = reconstruct_path(parent, goal) if goal_reached else None
+    return path, explored_history        
+def main():
+    # 5x5 test grid: 100 = wall, 0 = free
+    grid = np.array([
+        [100, 100, 100, 100, 100],
+        [100,   0,   0,   0, 100],
+        [100,   0, 100,   0, 100],
+        [100,   0,   0,   0, 100],
+        [100, 100, 100, 100, 100],
+    ])
+
+    test_cell = (1, 2)
+    g_score = {test_cell: 0}
+    processed = set()
+
+    neighbors = find_neighbors(grid, test_cell, processed, g_score)
+    print(f"Neighbors of {test_cell}:")
+    for cell, g in neighbors.items():
+        print(f"  {cell}: g = {g}")
+    
+    path = dijkstra(grid, (1,1), (3,3))
+
+    print(path)
+
+
+if __name__ == "__main__":
+    main()
+

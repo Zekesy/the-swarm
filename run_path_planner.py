@@ -3,9 +3,14 @@ import sys
 import numpy as np
 import irsim
 
-from path_finding.a_star import a_star, world_to_cell, cell_to_world
+from path_finding.a_star import a_star
+from path_finding.grid import world_to_cell, cell_to_world
+from path_finding.dijkstra import dijkstra
 
 world = sys.argv[1] if len(sys.argv) > 1 else "maze"
+algo = sys.argv[2] if len(sys.argv) > 2 else "dijkstra"
+
+
 env = irsim.make(f"path_finding/worlds/{world}.yaml")
 
 
@@ -25,12 +30,6 @@ grid = map.grid
 res_x, res_y = map.grid_resolution
 offset = map.world_offset
 
-print("Grid Resolution:", map.grid_resolution)
-print("Height:", map.height)
-print("Widtht:", map.width)
-print("grid", map.grid)
-print("grid shape", map.grid.shape)
-
 state = env.get_robot_state()
 goal = env.get_robot_info().goal
 start_xy = (state[0,0], state[1,0])
@@ -43,18 +42,27 @@ print("start:", start_xy, "goal:", goal_xy)
 start = world_to_cell(res_x, res_y, start_xy)
 goal = world_to_cell(res_x, res_y, goal_xy)
 
-path_cells = a_star(grid, start, goal)
+if algo == "a_star":
+    path_cells, explored_history = a_star(grid, start, goal)
+    print("PATH PLANNER: A_STAR")
+else:
+    path_cells, explored_history = dijkstra(grid, start, goal)
+    print("PATH PLANNER: DIJKSTRA")
 
-path_meters = []
-for cell in path_cells:
-    if cell is None:
-        continue
-    meters = cell_to_world(res_x, res_y, cell)
-    path_meters.append(np.array(meters).reshape(2, 1))
+def to_column(cell):
+    return np.array(cell_to_world(res_x, res_y, cell)).reshape(2, 1)
 
-for i in range(1, len(path_meters)):
-    segment = path_meters[i - 1:i + 1]
-    env.draw_trajectory(segment, traj_type="r-")
-    env.render(0.05)  # pause in seconds; increase to slow it downk
+# Animate the search, a few cells per frame
+chunk = 20
+explored_points = [to_column(c) for c in explored_history]
+for i in range(0, len(explored_points), chunk):
+    env.draw_points(explored_points[i:i + chunk], s=8, c="orange")
+    env.render(0.01)
+
+# Then draw the final path
+path_points = [to_column(c) for c in path_cells]
+for i in range(1, len(path_points)):
+    env.draw_trajectory(path_points[i - 1:i + 1], traj_type="r-")
+    env.render(0.02)
 
 env.end()

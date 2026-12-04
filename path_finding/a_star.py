@@ -3,37 +3,31 @@ import numpy as np
 import math
 import heapq
 
-from irsim.lib.behavior.behavior_registry import register_group_behavior
-from irsim.world.object_base import ObjectBase
-
-Cell = tuple[int, int]
+from path_finding.grid import Cell, reconstruct_path
 
 def find_neighbors(grid: np.ndarray, current: Cell, processed: set, g_score: dict, occupancy: int = 100) -> Dict[Cell, int]:
     length, width = grid.shape
-    lower_x = 0
-    lower_y = 0
-    upper_x = length
-    upper_y = width 
-    
-    # loop all around grid cells (diagonals included)
-    offsets = [(-1, 0), (1, 0), (0, -1), (0, 1)]
-    diag_offsets = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
-    neighbors = {}
-    for offset in offsets:
-        neighbor = tuple(a + b for a, b in zip(current, offset)) 
-        if neighbor in processed:
-            continue
-        if lower_x <= neighbor[0] < upper_x and lower_y <= neighbor[1] < upper_y:
-            if grid[neighbor[0], neighbor[1]] != occupancy:
-                neighbors[neighbor] = g_score[current] + 10
 
-    for diag_offset in diag_offsets:
-        neighbor = tuple(a + b for a, b in zip(current, diag_offset)) 
+    # all 8 surrounding cells as (dx, dy, cost)
+    # cost is distance x10 to keep integers: straight = 1 -> 10, diagonal = sqrt(2) -> 14
+    moves = [
+        (-1, 0, 10), (1, 0, 10), (0, -1, 10), (0, 1, 10),
+        (-1, -1, 14), (-1, 1, 14), (1, -1, 14), (1, 1, 14),
+    ]
+
+    neighbors = {}
+    for dx, dy, cost in moves:
+        neighbor = (current[0] + dx, current[1] + dy)
+
+        # skip cells already processed, outside the grid, or occupied
         if neighbor in processed:
             continue
-        if lower_x <= neighbor[0] < upper_x and lower_y <= neighbor[1] < upper_y:
-            if grid[neighbor[0], neighbor[1]] != occupancy:
-                neighbors[neighbor] = g_score[current] + 14
+        if not (0 <= neighbor[0] < length and 0 <= neighbor[1] < width):
+            continue
+        if grid[neighbor[0], neighbor[1]] == occupancy:
+            continue
+
+        neighbors[neighbor] = g_score[current] + cost
 
     return neighbors
 
@@ -47,32 +41,13 @@ def heuristic(current: Cell, goal: Cell) -> int:
 
     return h_octile 
 
-def reconstruct_path(parent: dict, goal):
-    current = goal
-
-    path = []
-    path.append(goal)
-    while current is not None:
-        next_cell = parent[current]
-        path.append(next_cell)
-        current = next_cell
-    
-    return path[::-1]
-
-def cell_to_world(grid_res_x: int, grid_res_y: int, cell: Cell) -> Cell:
-    x_center = grid_res_x / 2
-    y_center = grid_res_y / 2
-    return ((cell[0] * grid_res_x)+ x_center, (cell[1] * grid_res_y) + y_center)
-
-def world_to_cell(grid_res_x: int, grid_res_y: int, world: Cell) -> Cell:
-    return (int(world[0] // grid_res_x), int(world[1] // grid_res_y))
-
 def a_star(grid: np.ndarray, start: Cell, goal: Cell) -> list[Cell]:
     goal_reached = False
     g_score = {}
     g_score[start] = 0
 
     processed = set()
+    explored_history = []
     parent = {}
     parent[start] = None
 
@@ -91,8 +66,9 @@ def a_star(grid: np.ndarray, start: Cell, goal: Cell) -> list[Cell]:
         if current_cell in processed:
             continue
         
-        # Mark curernt cell as processed
+        # Mark current cell as processed
         processed.add(current_cell)
+        explored_history.append(current_cell)
 
         # check if its the goal
         if current_cell == goal:
@@ -116,9 +92,8 @@ def a_star(grid: np.ndarray, start: Cell, goal: Cell) -> list[Cell]:
                 h = heuristic(neighbor, goal)
                 f = neighbor_score + h 
                 heapq.heappush(heap, (f, h, neighbor))
-    
-    return reconstruct_path(parent, goal) if goal_reached else None
-        
+    path = reconstruct_path(parent, goal) if goal_reached else None
+    return path, explored_history        
 def main():
     # 5x5 test grid: 100 = wall, 0 = free
     grid = np.array([
