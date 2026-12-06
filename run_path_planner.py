@@ -4,7 +4,7 @@ import numpy as np
 import irsim
 
 from path_finding.a_star import a_star, HEURISTICS
-from path_finding.grid import world_to_cell, cell_to_world, inflate
+from path_finding.grid import world_to_cell, cell_to_world, inflate, nearest_free_cell
 from path_finding.dijkstra import dijkstra
 
 import argparse
@@ -42,15 +42,26 @@ goal_xy = (goal[0,0], goal[1,0])
 start = world_to_cell(res_x, res_y, start_xy)
 goal = world_to_cell(res_x, res_y, goal_xy)
 
+# Move a blocked start or goal to the nearest free cell
+new_start = nearest_free_cell(grid, inflated_grid, start)
+new_goal = nearest_free_cell(grid, inflated_grid, goal)
 
-print("start:", start, "goal:", goal)
+if new_start is None or new_goal is None:
+    print("NO FREE CELL NEAR START OR GOAL")
+    env.end()
+    sys.exit()
 
-# Check if start or goal blocked by inflation
-for name, cell in [("start", start), ("goal", goal)]:
-    status = "free" if inflated_grid[cell] < 50 else "BLOCKED"
-    
-    print(f"{name} {cell}: {status}")
-    
+start_moved = new_start != start
+goal_moved = new_goal != goal
+
+if start_moved:
+    print(f"start {start} blocked, moved to {new_start}")
+if goal_moved:
+    print(f"goal {goal} blocked, moved to {new_goal}")
+
+start = new_start
+goal = new_goal
+
 if algo == "a_star":
     path_cells, explored_history = a_star(inflated_grid, args.heuristic, start, goal)
     print("PATH PLANNER: A_STAR")
@@ -62,12 +73,17 @@ def to_column(cell):
     return np.array(cell_to_world(res_x, res_y, cell)).reshape(2, 1)
 
 print(f"NUMBER OF CELLS EXPLORED: {len(explored_history)}")
-print(f"PATH LENGTH: {len(path_cells)}")
 
 # Show the inflated cells: blocked for the planner, but not real walls
 inflated_cells = np.argwhere((inflated_grid >= 100) & (grid < 100))
 inflated_points = [to_column(c) for c in inflated_cells]
 env.draw_points(inflated_points, s=8, c="lightgray", refresh=False)  # refresh=False keeps them on screen
+
+# Mark a moved start or goal, so it's clear where the path really begins and ends
+if start_moved:
+    env.draw_points([to_column(start)], s=60, c="limegreen", marker="s", refresh=False)
+if goal_moved:
+    env.draw_points([to_column(goal)], s=60, c="magenta", marker="s", refresh=False)
 env.render(0.01)
 
 # Animate the search, a few cells per frame
@@ -82,6 +98,7 @@ for i in range(0, len(explored_points), chunk):
 if path_cells is None:
     print("NO PATH FOUND")
 else:
+    print(f"PATH LENGTH: {len(path_cells)}")
     path_points = [to_column(c) for c in path_cells]
     for i in range(1, len(path_points)):
         env.draw_trajectory(path_points[i - 1:i + 1], traj_type="r-")

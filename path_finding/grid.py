@@ -1,4 +1,6 @@
 import numpy as np
+from collections import deque
+
 Cell = tuple[int, int]
 
 def cell_to_world(grid_res_x: float, grid_res_y: float, cell: Cell) -> tuple[float, float]:
@@ -49,3 +51,38 @@ def inflate(grid: np.ndarray, radius: int, occupancy: int=100) -> np.ndarray:
                           continue
     
     return new_grid
+
+def nearest_free_cell(grid: np.ndarray, inflated_grid: np.ndarray, cell: Cell, occupancy: int = 100) -> Cell | None:
+    if inflated_grid[cell] < occupancy:
+        return cell
+    
+    length, width = grid.shape
+
+    queue = deque([cell])
+    visited = {cell}
+
+    offsets = [
+        (-1, 0), (1, 0), (0, 1), (0, -1),
+        (-1, 1), (1, 1), (-1, -1), (1, -1)
+    ]
+
+    while queue:
+        current = queue.popleft()
+
+        for dx, dy in offsets:
+            neighbor = (current[0] + dx, current[1] + dy)
+
+            if neighbor in visited:
+                continue
+            if not (0 <= neighbor[0] < length and 0 <= neighbor[1] < width):
+                continue
+            if grid[neighbor] >= occupancy:
+                continue    
+            if inflated_grid[neighbor] < occupancy:
+                return neighbor
+
+            visited.add(neighbor)
+            queue.append(neighbor)
+
+    return None 
+             
