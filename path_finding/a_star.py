@@ -1,9 +1,16 @@
-from typing import Dict
+from typing import Dict, Callable
 import numpy as np
 import math
 import heapq
 
 from path_finding.grid import Cell, reconstruct_path
+from path_finding.heuristics import octile_distance, euclidean_distance
+
+
+HEURISTICS: dict [str, Callable[[Cell, Cell], float]] = {
+    "octile": octile_distance,
+    "euclidean": euclidean_distance
+}
 
 def find_neighbors(grid: np.ndarray, current: Cell, processed: set, g_score: dict, occupancy: int = 100) -> Dict[Cell, int]:
     length, width = grid.shape
@@ -31,17 +38,12 @@ def find_neighbors(grid: np.ndarray, current: Cell, processed: set, g_score: dic
 
     return neighbors
 
-def heuristic(current: Cell, goal: Cell) -> int:
-    # using octile distance formula
-    delta_x = abs(goal[0] - current[0])
-    delta_y = abs(goal[1] - current[1])
-    
-    
-    h_octile = 10 * max(delta_x, delta_y) + 4 * min(delta_x, delta_y)
 
-    return h_octile 
+def a_star(grid: np.ndarray, heuristic: str, start: Cell, goal: Cell) -> list[Cell]:
+    if heuristic not in HEURISTICS:
+        raise ValueError(f"Unknown heuristic '{heuristic}'. Choose from : {list(HEURISTICS)}")
+    h_fn = HEURISTICS[heuristic]
 
-def a_star(grid: np.ndarray, start: Cell, goal: Cell) -> list[Cell]:
     goal_reached = False
     g_score = {}
     g_score[start] = 0
@@ -51,11 +53,11 @@ def a_star(grid: np.ndarray, start: Cell, goal: Cell) -> list[Cell]:
     parent = {}
     parent[start] = None
 
-    # use heapq.heapush(heap, value)
+    # use heapq.heappush(heap, value)
     # lowest f first, then lowest H
     heap = []
     
-    start_h = heuristic(start, goal)
+    start_h = h_fn(start, goal)
     start_f = 0 + start_h
     heapq.heappush(heap, (start_f, start_h, start))
 
@@ -70,7 +72,7 @@ def a_star(grid: np.ndarray, start: Cell, goal: Cell) -> list[Cell]:
         processed.add(current_cell)
         explored_history.append(current_cell)
 
-        # check if its the goal
+        # check if it's the goal
         if current_cell == goal:
             goal_reached = True
             break
@@ -89,11 +91,12 @@ def a_star(grid: np.ndarray, start: Cell, goal: Cell) -> list[Cell]:
                 g_score[neighbor] = neighbor_score
                 parent[neighbor] = current_cell
                 
-                h = heuristic(neighbor, goal)
+                h = h_fn(neighbor, goal)
                 f = neighbor_score + h 
                 heapq.heappush(heap, (f, h, neighbor))
     path = reconstruct_path(parent, goal) if goal_reached else None
     return path, explored_history        
+
 def main():
     # 5x5 test grid: 100 = wall, 0 = free
     grid = np.array([

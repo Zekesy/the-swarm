@@ -49,7 +49,7 @@ def potential_fields(ego_object: ObjectBase, external_objects, **kwargs: Any) ->
 
 
 def attractive_force(primary_pos, goal_pos, attractive_gain, distance_threshold) -> np.ndarray:
-    # attracive force
+    # attractive force
     # direction to goal 
     direction = goal_pos - primary_pos
     distance = np.linalg.norm(direction)
@@ -58,7 +58,7 @@ def attractive_force(primary_pos, goal_pos, attractive_gain, distance_threshold)
         return np.zeros(2)
     
     # Since force grows with distance, using a bowl potential
-    # means that hte force will get extremely strong farther out
+    # means that the force will get extremely strong farther out
     # better to use cone for when target is still far 
     # as it has constant strength
     if distance <= distance_threshold: # Bowl potential
@@ -76,7 +76,7 @@ def repulsive_force(gap, away_direction, gain, influence_range) -> np.ndarray:
     if gap > influence_range:
         return np.zeros(2)
     
-    # Puhs away from one specific obstacle
+    # Push away from one specific obstacle
     # So farther away, gap is bigger, force is weaker
     repulsive_force = gain * (1/gap - 1/influence_range) / gap ** 2
     direction = away_direction / np.linalg.norm(away_direction)

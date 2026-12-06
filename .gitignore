@@ -24,3 +24,8 @@ Thumbs.db
 *.gif
 *.mp4
 animation/
+# Scratch experiments
+tmp/
+
+# README demo GIFs (the *.gif rule above would otherwise ignore them)
+!assets/*.gif

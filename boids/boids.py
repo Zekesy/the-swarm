@@ -31,7 +31,7 @@ def boids(members: list[ObjectBase], **kwargs: Any) -> list[np.ndarray]:
 
     cruise_speed = kwargs.get("cruise_speed", 1.0)
     cruise_weight = kwargs.get("cruise_weight", 0.5)
-    fov = kwargs.get("field_of_view", 270.0)  # degrees; 270 = not seeing back blindpsot
+    fov = kwargs.get("field_of_view", 270.0)  # degrees; 270 = not seeing back blind spot
 
     # [x_min, y_min, x_max, y_max]: match your world's width/height/offset
     bounds = kwargs.get("bounds", [0.0, 0.0, 50.0, 50.0])
@@ -49,7 +49,7 @@ def boids(members: list[ObjectBase], **kwargs: Any) -> list[np.ndarray]:
         current_pos = get_position(member)
         current_velocity = get_velocity(member, vel_min)
 
-        # Separation sees all birds since bird behind you can sitll hit you
+        # Separation sees all birds since bird behind you can still hit you
         # alignment and cohesion only use birds in arc in front
         close_birds = find_neighbors(member, members, perception_radius)
         front_birds = find_neighbors(member, members, perception_radius, heading=current_velocity, fov_deg=fov)

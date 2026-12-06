@@ -51,7 +51,7 @@ def dijkstra(grid: np.ndarray, start: Cell, goal: Cell) -> tuple[list[Cell], lis
     parent = {}
     parent[start] = None
 
-    # use heapq.heapush(heap, value)
+    # use heapq.heappush(heap, value)
     # lowest f first, then lowest H
     heap = []
     heapq.heappush(heap, (0 , start))
@@ -63,11 +63,11 @@ def dijkstra(grid: np.ndarray, start: Cell, goal: Cell) -> tuple[list[Cell], lis
         if current_cell in processed:
             continue
         
-        # Mark curernt cell as processed
+        # Mark current cell as processed
         processed.add(current_cell)
         explored_history.append(current_cell)
 
-        # check if its the goal
+        # check if it's the goal
         if current_cell == goal:
             goal_reached = True
             break
