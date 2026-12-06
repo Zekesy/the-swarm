@@ -4,12 +4,13 @@ import math
 import heapq
 
 from path_finding.grid import Cell, reconstruct_path
-from path_finding.heuristics import octile_distance, euclidean_distance
+from path_finding.heuristics import octile_distance, euclidean_distance, manhattan_distance
 
 
 HEURISTICS: dict [str, Callable[[Cell, Cell], float]] = {
     "octile": octile_distance,
-    "euclidean": euclidean_distance
+    "euclidean": euclidean_distance,
+    "manhattan": manhattan_distance
 }
 
 def find_neighbors(grid: np.ndarray, current: Cell, processed: set, g_score: dict, occupancy: int = 100) -> Dict[Cell, int]:
@@ -95,31 +96,4 @@ def a_star(grid: np.ndarray, heuristic: str, start: Cell, goal: Cell) -> list[Ce
                 f = neighbor_score + h 
                 heapq.heappush(heap, (f, h, neighbor))
     path = reconstruct_path(parent, goal) if goal_reached else None
-    return path, explored_history        
-
-def main():
-    # 5x5 test grid: 100 = wall, 0 = free
-    grid = np.array([
-        [100, 100, 100, 100, 100],
-        [100,   0,   0,   0, 100],
-        [100,   0, 100,   0, 100],
-        [100,   0,   0,   0, 100],
-        [100, 100, 100, 100, 100],
-    ])
-
-    test_cell = (1, 2)
-    g_score = {test_cell: 0}
-    processed = set()
-
-    neighbors = find_neighbors(grid, test_cell, processed, g_score)
-    print(f"Neighbors of {test_cell}:")
-    for cell, g in neighbors.items():
-        print(f"  {cell}: g = {g}")
-    
-    path = a_star(grid, (1,1), (3,3))
-
-    print(path)
-
-
-if __name__ == "__main__":
-    main()
+    return path, explored_history

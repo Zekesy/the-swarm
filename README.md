@@ -26,8 +26,8 @@ the way.
 | `potential_fields/potential_fields.py` | Goal attraction (bowl near, cone far) plus repulsion from every obstacle in range | Follow the negative gradient of a potential; gets stuck in local minima |
 | `path_finding/a_star.py` | A\* on an 8-connected occupancy grid, with a selectable heuristic | `f = g + h`: cost so far plus an estimate of the cost to go |
 | `path_finding/dijkstra.py` | Dijkstra on the same grid | A\* with `h = 0`: expands in rings by cost so far |
-| `path_finding/heuristics.py` | Octile and Euclidean distance | A good heuristic never overestimates and is as close to the true cost as possible |
-| `path_finding/grid.py` | Cell ↔ world conversion and path reconstruction | Planning happens in cells; the robot lives in meters |
+| `path_finding/heuristics.py` | Octile, Euclidean and Manhattan distance | A good heuristic never overestimates and is as close to the true cost as possible |
+| `path_finding/grid.py` | Cell ↔ world conversion, path reconstruction and obstacle inflation | Planning happens in cells; the robot lives in meters and has a size |
 | `commons/helpers.py` | Shared steering utilities (`limit`, `clamp_speed`, neighbors, soft walls) | Steering = desired velocity − current velocity |
 
 ## Running
@@ -43,10 +43,18 @@ python run_potential_fields.py u_trap          # or: goal_near_obstacle, narrow_
 python run_path_planner.py                                  # A*, octile, maze
 python run_path_planner.py --world rooms --algo dijkstra
 python run_path_planner.py --heuristic euclidean
+python run_path_planner.py --world three_doors --heuristic manhattan
 ```
 
 The potential-field worlds are built to show where the method fails: U-traps,
 narrow gaps and goals next to obstacles all create local minima.
+
+The `three_doors` world is built to show an inadmissible heuristic failing:
+compare `--heuristic manhattan` with `--heuristic octile` and Manhattan goes
+through the wrong door.
+
+Before planning, walls are inflated by the robot's radius (drawn in light gray),
+so the path keeps the robot's body clear of the walls.
 
 ## Lessons learned
 
@@ -77,13 +85,11 @@ narrow gaps and goals next to obstacles all create local minima.
   ignores the grid and underestimates most moves, so A\* explores more cells.
   With the diagonal rounded to 14 it also slightly overestimates pure diagonals
   (14.14 vs 14), which technically breaks A\*'s guarantee of the shortest path.
-
-  Explored cells for the same optimal path:
-
-  | World | Dijkstra | A\* (Euclidean) | A\* (octile) |
-  | --- | ---: | ---: | ---: |
-  | maze | 6181 | 2295 | 2154 |
-  | rooms | 8602 | 5635 | 4916 |
+- **An overestimating heuristic gives longer paths.** Manhattan assumes only
+  straight moves, so it prices a diagonal step at 10 + 10 = 20 instead of 14.
+  A\* then trusts the heuristic too much and commits to a worse route. It also
+  doesn't guarantee a faster search: in `three_doors` it explores more cells
+  than octile.
 
 **IR-SIM**
 

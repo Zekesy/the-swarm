@@ -1,3 +1,4 @@
+import numpy as np
 Cell = tuple[int, int]
 
 def cell_to_world(grid_res_x: float, grid_res_y: float, cell: Cell) -> tuple[float, float]:
@@ -23,3 +24,26 @@ def reconstruct_path(parent: dict, goal: Cell) -> list[Cell]:
         current = next_cell
 
     return path[::-1]
+
+def inflate(grid: np.ndarray, radius: int, occupancy: int=100) -> np.ndarray:
+    new_grid = grid.copy()
+    length, width = grid.shape 
+
+    for x in range(len(grid)):
+        for y in range(len(grid[0])):
+           # Check if its obstacle
+           if grid[x][y] >= occupancy:
+              # 2r+1 x 2r+1 offset grid 
+              # range stops before stop value
+              for dx in range(-radius, radius+1):
+                  for dy in range(-radius, radius+1):
+                      if dx == 0 and dy == 0: 
+                          continue
+                      if (dx**2 + dy**2) <= radius**2:
+                          if 0 <= x + dx < length and 0 <= y + dy < width: 
+                              new_grid[x + dx][y + dy] = occupancy
+                      else:
+                          continue
+    
+    return new_grid
+                  

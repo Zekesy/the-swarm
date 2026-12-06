@@ -1,14 +1,13 @@
 import sys
-
+import math
 import numpy as np
 import irsim
 
-from path_finding.a_star import a_star
-from path_finding.grid import world_to_cell, cell_to_world
+from path_finding.a_star import a_star, HEURISTICS
+from path_finding.grid import world_to_cell, cell_to_world, inflate
 from path_finding.dijkstra import dijkstra
 
 import argparse
-from path_finding.a_star import a_star, HEURISTICS
 
 parser = argparse.ArgumentParser(description="Grid path planning in IR-SIM")
 parser.add_argument("--world", default="maze",
@@ -27,23 +26,34 @@ grid = map.grid
 res_x, res_y = map.grid_resolution
 offset = map.world_offset
 
+# Inflate the obstacle walls to avoid robot colliding
+radius = env.robot.radius
+radius_cells = math.ceil(radius / res_x)
+inflated_grid = inflate(grid, radius_cells)
+
 state = env.get_robot_state()
 goal = env.get_robot_info().goal
 start_xy = (state[0,0], state[1,0])
 goal_xy = (goal[0,0], goal[1,0])
 
-print("grid shape:", grid.shape)
-print("resolution:", res_x, res_y, "offset:", offset)
-print("start:", start_xy, "goal:", goal_xy)
-
+# Convert start and goal meters into cells
 start = world_to_cell(res_x, res_y, start_xy)
 goal = world_to_cell(res_x, res_y, goal_xy)
 
+
+print("start:", start, "goal:", goal)
+
+# Check if start or goal blocked by inflation
+for name, cell in [("start", start), ("goal", goal)]:
+    status = "free" if inflated_grid[cell] < 50 else "BLOCKED"
+    
+    print(f"{name} {cell}: {status}")
+    
 if algo == "a_star":
-    path_cells, explored_history = a_star(grid, args.heuristic, start, goal)
+    path_cells, explored_history = a_star(inflated_grid, args.heuristic, start, goal)
     print("PATH PLANNER: A_STAR")
 else:
-    path_cells, explored_history = dijkstra(grid, start, goal)
+    path_cells, explored_history = dijkstra(inflated_grid, start, goal)
     print("PATH PLANNER: DIJKSTRA")
 
 def to_column(cell):
@@ -57,9 +67,12 @@ for i in range(0, len(explored_points), chunk):
     env.render(0.01)
 
 # Then draw the final path
-path_points = [to_column(c) for c in path_cells]
-for i in range(1, len(path_points)):
-    env.draw_trajectory(path_points[i - 1:i + 1], traj_type="r-")
-    env.render(0.02)
+if path_cells in None:
+    print("NO PATH FOUND")
+else:
+    path_points = [to_column(c) for c in path_cells]
+    for i in range(1, len(path_points)):
+        env.draw_trajectory(path_points[i - 1:i + 1], traj_type="r-")
+        env.render(0.02)
 
 env.end()
