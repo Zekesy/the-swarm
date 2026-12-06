@@ -37,13 +37,15 @@ def inflate(grid: np.ndarray, radius: int, occupancy: int=100) -> np.ndarray:
               # range stops before stop value
               for dx in range(-radius, radius+1):
                   for dy in range(-radius, radius+1):
+                      # Fix: Need to measure from center to the obstacle edge not center
+                      gap_x = max(abs(dx) - 0.5, 0)
+                      gap_y = max(abs(dy) - 0.5, 0)
                       if dx == 0 and dy == 0: 
                           continue
-                      if (dx**2 + dy**2) <= radius**2:
+                      if (gap_x**2 + gap_y**2) <= radius**2:
                           if 0 <= x + dx < length and 0 <= y + dy < width: 
                               new_grid[x + dx][y + dy] = occupancy
                       else:
                           continue
     
     return new_grid
-                  

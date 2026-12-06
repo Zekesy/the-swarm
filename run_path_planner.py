@@ -15,6 +15,8 @@ parser.add_argument("--world", default="maze",
 parser.add_argument("--algo", choices=["a_star", "dijkstra"], default="a_star")
 parser.add_argument("--heuristic", choices=list(HEURISTICS), default="octile",
                     help="only used by a_star")
+parser.add_argument("--keep-explored", action=argparse.BooleanOptionalAction, default=True,
+                    help="keep explored cells on screen (--no-keep-explored shows only the newest ones)")
 args = parser.parse_args()
 
 world = args.world
@@ -59,15 +61,25 @@ else:
 def to_column(cell):
     return np.array(cell_to_world(res_x, res_y, cell)).reshape(2, 1)
 
+print(f"NUMBER OF CELLS EXPLORED: {len(explored_history)}")
+print(f"PATH LENGTH: {len(path_cells)}")
+
+# Show the inflated cells: blocked for the planner, but not real walls
+inflated_cells = np.argwhere((inflated_grid >= 100) & (grid < 100))
+inflated_points = [to_column(c) for c in inflated_cells]
+env.draw_points(inflated_points, s=8, c="lightgray", refresh=False)  # refresh=False keeps them on screen
+env.render(0.01)
+
 # Animate the search, a few cells per frame
 chunk = 20
 explored_points = [to_column(c) for c in explored_history]
 for i in range(0, len(explored_points), chunk):
-    env.draw_points(explored_points[i:i + chunk], s=8, c="orange")
+    # refresh=True clears these points on the next render
+    env.draw_points(explored_points[i:i + chunk], s=8, c="orange", refresh=not args.keep_explored)
     env.render(0.01)
 
 # Then draw the final path
-if path_cells in None:
+if path_cells is None:
     print("NO PATH FOUND")
 else:
     path_points = [to_column(c) for c in path_cells]
