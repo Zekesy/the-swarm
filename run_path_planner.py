@@ -11,7 +11,7 @@ import argparse
 
 parser = argparse.ArgumentParser(description="Grid path planning in IR-SIM")
 parser.add_argument("--world", default="maze",
-                    help="world file name in path_finding/worlds/ (no .yaml)")
+                    help="world file name in worlds/ (no .yaml)")
 parser.add_argument("--algo", choices=["a_star", "dijkstra"], default="a_star")
 parser.add_argument("--heuristic", choices=list(HEURISTICS), default="octile",
                     help="only used by a_star")
@@ -21,7 +21,7 @@ args = parser.parse_args()
 
 world = args.world
 algo = args.algo
-env = irsim.make(f"path_finding/worlds/{world}.yaml")
+env = irsim.make(f"worlds/{world}.yaml")
 
 map = env.get_map(resolution=0.5)
 grid = map.grid

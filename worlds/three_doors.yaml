@@ -5,13 +5,13 @@ world:
   offset: [0, 0]
   # 100 x 100 pixel image -> 0.5 m per cell
   # path is relative to the directory of the script you run
-  obstacle_map: 'path_finding/worlds/maps/three_doors.png'
+  obstacle_map: 'worlds/maps/three_doors.png'
 
 robot:
   - kinematics: {name: omni}
     shape: {name: circle, radius: 0.5}
-    state: [1.25, 18.25, 0]      # cell (2, 36), inflated
-    goal: [48.75, 34.75, 0]      # cell (97, 69), inflated
+    state: [11.75, 18.25, 0]     # cell (23, 36)
+    goal: [45.75, 34.75, 0]      # cell (91, 69)
     goal_threshold: 0.3
     vel_max: [2.0, 2.0]
     vel_min: [-2.0, -2.0]

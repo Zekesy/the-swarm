@@ -7,7 +7,7 @@ world:
   sample_time: 0.1
   offset: [0, 0]
   collision_mode: 'stop'                  # crashing into a wall stops the robot
-  obstacle_map: 'path_finding/worlds/maps/maze.png'           # path is relative to the repo root
+  obstacle_map: 'worlds/maps/maze.png'           # path is relative to the repo root
 
 robot:
   - kinematics: {name: omni}
