@@ -15,6 +15,8 @@ from path_finding.a_star import a_star, HEURISTICS
 from path_finding.dijkstra import dijkstra
 from path_finding.grid import world_to_cell, cell_to_world, inflate
 from path_following.pure_pursuit import PurePursuit
+from path_following.pure_pursuit import find_goal_point
+import matplotlib.pyplot as plt
 
 parser = argparse.ArgumentParser(description="Plan a path, then follow it with pure pursuit in IR-SIM")
 parser.add_argument("--world", default="three_doors_diff",
@@ -67,6 +69,24 @@ def to_column(cell):
     return np.array(cell_to_world(res_x, res_y, cell)).reshape(2, 1)
 
 
+def arc_points(x, y, heading, goal_x, goal_y):
+    # the circular arc pure pursuit steers along, from the robot to the lookahead point
+    dx = goal_x - x
+    dy = goal_y - y
+    lateral = -dx * math.sin(heading) + dy * math.cos(heading)
+    l = math.sqrt(dx**2 + dy**2)
+    curvature = 2 * lateral / max(l**2, 1e-9)
+    if abs(curvature) < 1e-6:
+        return [x, goal_x], [y, goal_y]   # straight ahead
+
+    # arc length along the circle up to the lookahead point
+    arc_length = 2 / abs(curvature) * math.asin(min(1.0, l * abs(curvature) / 2))
+    s = np.linspace(0, arc_length, 30)
+    arc_x = x + (np.sin(heading + curvature * s) - math.sin(heading)) / curvature
+    arc_y = y - (np.cos(heading + curvature * s) - math.cos(heading)) / curvature
+    return arc_x, arc_y
+
+
 inflated_cells = np.argwhere((inflated_grid >= 50) & (grid < 50))
 env.draw_points([to_column(c) for c in inflated_cells], s=8, c="lightgray", refresh=False)
 env.render(0.01)
@@ -93,9 +113,28 @@ env.render(0.5)
 path_xy = [cell_to_world(res_x, res_y, c) for c in path_cells]
 follower = PurePursuit(path_xy, lookahead=args.lookahead, speed=args.speed)
 
+# Lookahead circle, the point it's chasing and the arc it steers along (moved every step)
+ax = plt.gca()
+lookahead_circle = plt.Circle((0, 0), args.lookahead, fill=False, ls="--", color="darkviolet")
+ax.add_patch(lookahead_circle)
+goal_dot, = ax.plot([], [], "o", color="darkviolet")
+arc_line, = ax.plot([], [], "-", color="darkviolet", lw=2)
+trail_line, = ax.plot([], [], "-", color="royalblue", lw=1.5)
+trail_x, trail_y = [], []
+
 for step in range(args.max_steps):
     state = env.get_robot_state()
     v, omega = follower.step(state[0, 0], state[1, 0], state[2, 0])
+
+    x, y, heading = state[0, 0], state[1, 0], state[2, 0]
+    lookahead_circle.center = (x, y)
+    goal_index = find_goal_point(path_xy, (x, y), follower.closest_index, args.lookahead)
+    goal_x, goal_y = path_xy[goal_index]
+    goal_dot.set_data([goal_x], [goal_y])
+    arc_line.set_data(*arc_points(x, y, heading, goal_x, goal_y))
+    trail_x.append(x)
+    trail_y.append(y)
+    trail_line.set_data(trail_x, trail_y)
 
     env.step(np.array([[v], [omega]]))
     env.render(0.01)
