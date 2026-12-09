@@ -1,0 +1,32 @@
+world:
+  height: 10          # metres (y)
+  width: 20           # metres (x)
+  step_time: 0.1
+  offset: [0, 0]
+
+# Two omni robots swap places head-on along y = 5.
+# Omni kinematics: action is [vx, vy], which matches VO's "any velocity instantly" assumption.
+robot:
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [2, 5, 0]
+    goal: [18, 5, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: royalblue
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [18, 5, 0]
+    goal: [2, 5, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: tomato
+    plot:
+      show_trajectory: true
+      show_goal: true

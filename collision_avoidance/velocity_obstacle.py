@@ -31,6 +31,7 @@ def in_velocity_obstacle(v, p_rel, r_sum, tau) -> bool:
 
     return False 
 
+
 def main():
     p_rel, r_sum, tau = (5, 1), 1.0, 2.0
 
