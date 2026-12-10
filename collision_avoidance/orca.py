@@ -7,7 +7,13 @@ def dist_two_points(a: tuple[float, float], b: tuple[float, float]) -> float:
     dy = a[1] - b[1]
 
     return math.sqrt((dx**2) + (dy**2))
-                     
+
+def dot(a, b):
+    return a[0] * b[0] + a[1] * b[1]
+
+def det(a, b):
+    return a[0] * b[1] - a[1] * b[0]                    
+
 def preferred_velocity(robot_xy: tuple[float, float], max_speed: float , goal: tuple[float, float], dt: float) -> tuple[float, float]:
     dx = goal[0] - robot_xy[0]
     dy = goal[1] - robot_xy[1]
@@ -45,29 +51,140 @@ def is_safe(v, robot, others, tau) -> bool:
             return False
     
     return True
+# DEPRECATED FOR NOW SWITCHING TO HALFPLANE 
+# def choose_velocity(robot, others, goal, max_speed, tau, dt) -> tuple[float, float]:
+#     # Calculate preferred velocity
+#     robot_xy = (robot.state[0,0], robot.state[1,0])
+#     v_pref = preferred_velocity(robot_xy, max_speed, goal, dt)
+
+#     # Generate possible candidates, preferred vel + no moving included
+#     candidates = candidate_velocities(v_pref, max_speed, n_speeds=5, n_angles=16)
+    
+#     # Filter out unsafe candidates
+#     safe = []
+#     for candidate in candidates: 
+#         if is_safe(candidate, robot, others, tau):
+#             safe.append(candidate)
+    
+#     # Choose best fit candidate
+#     # The choice is "change plan as little as possible"
+#     best_dist = math.inf 
+#     best_v = (0.0, 0.0)
+#     for v in safe: 
+#         d = dist_two_points(v,v_pref)
+#         if d < best_dist:
+#             best_v = v
+#             best_dist = d 
+
+#     return best_v
+
+def orca_halfplane(pA, vA, pB, vB, r_sum, tau):
+    p_rel = pB[0] - pA[0], pB[1] - pA[1] # where B is, seen from A
+    v_rel = vA[0] - vB[0], vA[1] - vB[1] # how A moves, seen from BB
+
+    # Already overlapping: the cone maths below breaks, so skip for now
+    if dot(p_rel, p_rel) <= r_sum**2:
+        return None
+
+
+    # Find which edge of the VO cone is closest to v_rel
+     
+    # The rounded end is a circle: centre p_rel/tau, radius r_sum/tau.
+    # w is the arrow from that centre to v_rel.
+    # p / t is the velocitty what would carry A to B center in t seconds
+    w = v_rel[0] - p_rel[0] / tau, v_rel[1] - p_rel[1] / tau
+    
+    # dot product of two arrows says whether they point the same way
+    # positive w points roughly same way, away from origin. v is past circle center deeper into the cone
+    # negative w points back toward the origin. v is front fo the circle between origin and centre, 
+    # postive w -> leg is closest
+    # negative w -> rounded end is closest
+    wp = dot(w, p_rel)   # < 0 means w points back toward the origin
+    ww = dot(w, w)       # |w| squared
+    
+    # Rounded end if w points back toward the origin, steeply enough
+    # wp < 0: does w point back at all, within 90°? A rough test.
+    # wp**2 > r_sum**2 * ww: is it within the narrower 90° − α? The exact test.
+    if wp < 0 and wp**2 > r_sum**2 * ww:
+        # calculate the normal
+        w_len = math.sqrt(ww)
+        n = w[0] / w_len, w[1] / w_len  # out from the centre, through v_rel
+        k = r_sum / tau - w_len         # radius minus v_rel's distance from centre
+        u = (k * n[0], k * n[1])        # step from v_rel to the circle
+        # The difference, k = r/τ − |w|, is how far to move along:n 
+    else:
+        p_len = math.sqrt(dot(p_rel, p_rel))
+        sin_a = r_sum / p_len
+        cos_a = math.sqrt(p_len**2 - r_sum**2) / p_len
+
+        # unit vector direction
+        p_hat = p_rel[0] / p_len, p_rel[1] / p_len
+
+        
+        if det(p_rel, w) > 0:
+            # d is left of centerline -> left leg
+            # d = p_hat turned by +alpha;  n = d turned +90 deg (outward)
+            d = (p_hat[0] * cos_a - p_hat[1] * sin_a,
+                 p_hat[0] * sin_a + p_hat[1] * cos_a)
+            n = (-d[1], d[0])
+        else:
+            # d is right of center line -> right leg
+            # d = p_hat turned by -alpha;  n = d turned -90 deg (outward)
+            d = (p_hat[0] * cos_a + p_hat[1] * sin_a,
+                 -p_hat[0] * sin_a + p_hat[1] * cos_a)
+            n = (d[1], -d[0])
+        
+        # nearest point on the leg
+        # bec d has length 1 (just direction) v * d is v's shadown on the leg
+        # how far along the leg v reaches
+        s = dot(v_rel, d)                       # how far along the leg (d has length 1)
+        nearest = (s * d[0], s * d[1])          # that distance, as a point
+
+        u = (nearest[0] - v_rel[0], nearest[1] - v_rel[1])
+
+    point = (vA[0] + u[0] / 2, vA[1] + u[1] / 2)
+    return point, n
+
+def satisfies(v, point, n):
+    """True if velocity v is on the allowed side of the half-plane."""
+    return dot((v[0] - point[0], v[1] - point[1]), n) >= 0
 
 def choose_velocity(robot, others, goal, max_speed, tau, dt) -> tuple[float, float]:
-    # Calculate preferred velocity
-    robot_xy = (robot.state[0,0], robot.state[1,0])
-    v_pref = preferred_velocity(robot_xy, max_speed, goal, dt)
+    pA = (robot.state[0, 0], robot.state[1, 0])
+    vA = (robot.velocity_xy[0, 0], robot.velocity_xy[1, 0])
+    v_pref = preferred_velocity(pA, max_speed, goal, dt)
 
-    # Generate possible candidates, preferred vel + no moving included
+    # One half-plane per neighbour, built once per step (not per candidate)
+    halfplanes = []
+    for b in others:
+        pB = (b.state[0, 0], b.state[1, 0])
+        vB = (b.velocity_xy[0, 0], b.velocity_xy[1, 0])
+        hp = orca_halfplane(pA, vA, pB, vB, robot.radius + b.radius, tau)
+        if hp is not None:              # None = already overlapping, skip for now
+            halfplanes.append(hp)       # hp is (point, n)
+
     candidates = candidate_velocities(v_pref, max_speed, n_speeds=5, n_angles=16)
-    
-    # Filter out unsafe candidates
-    safe = []
-    for candidate in candidates: 
-        if is_safe(candidate, robot, others, tau):
-            safe.append(candidate)
-    
-    # Choose best fit candidate
-    # The choice is "change plan as little as possible"
-    best_dist = math.inf 
-    best_v = (0.0, 0.0)
-    for v in safe: 
-        d = dist_two_points(v,v_pref)
-        if d < best_dist:
-            best_v = v
-            best_dist = d 
 
+    # Keep candidates on the allowed side of EVERY half-plane
+    safe = [v for v in candidates
+            if all(satisfies(v, point, n) for point, n in halfplanes)]
+
+    #  Normal case: the allowed candidate closest to v_pref
+    if safe:
+        best_v, best_dist = (0.0, 0.0), math.inf
+        for v in safe:
+            d = math.dist(v, v_pref)
+            if d < best_dist:
+                best_v, best_dist = v, d
+        return best_v
+
+    # Fallback: nothing satisfies every half-plane, so break the rules least.
+    #    violation = how far v is on the wrong side of one half-plane (> 0 = wrong side)
+    #    worst     = its biggest violation over all half-planes
+    #    pick the candidate whose worst violation is smallest
+    best_v, best_worst = (0.0, 0.0), math.inf
+    for v in candidates:
+        worst = max(-dot((v[0] - point[0], v[1] - point[1]), n) for point, n in halfplanes)
+        if worst < best_worst:
+            best_v, best_worst = v, worst
     return best_v
