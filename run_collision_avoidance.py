@@ -4,7 +4,16 @@ every step with velocity obstacles (VO). No static obstacles yet.
 
 Example:
     python run_collision_avoidance.py --world head_on_swap --tau 3
-    python run_collision_avoidance.py --world circle_swap --tau 7
+    python run_collision_avoidance.py --world circle_swap --tau 3
+    python run_collision_avoidance.py --world circle_12 --tau 3
+    python run_collision_avoidance.py --world crossing_traffic --tau 3
+    python run_collision_avoidance.py --world overtaking --tau 3
+    python run_collision_avoidance.py --world parked_robot --tau 3
+    python run_collision_avoidance.py --world two_groups_swap --tau 3
+
+    tau 3 works in every world above. Failures worth comparing:
+    python run_collision_avoidance.py --world circle_swap --tau 7    # FAILS: robots deadlock, none arrive
+    python run_collision_avoidance.py --world overtaking --tau 1     # FAILS: reacts too late, collides
 """
 import argparse
 
@@ -17,7 +26,7 @@ from collision_avoidance.orca import choose_velocity
 # ---------------------------------------------------------------- arguments
 parser = argparse.ArgumentParser(description="Multi-robot collision avoidance in IR-SIM")
 parser.add_argument("--world", default="head_on_swap",
-                    help="world file name in worlds/ (no .yaml)")
+                    help="world file name in worlds/collision_avoidance/ (no .yaml)")
 parser.add_argument("--tau", type=float, default=3.0,
                     help="velocity obstacle time horizon (s)")
 parser.add_argument("--max-speed", type=float, default=1.0,
@@ -25,7 +34,7 @@ parser.add_argument("--max-speed", type=float, default=1.0,
 parser.add_argument("--max-steps", type=int, default=600)
 args = parser.parse_args()
 
-env = irsim.make(f"worlds/{args.world}.yaml")
+env = irsim.make(f"worlds/collision_avoidance/{args.world}.yaml")
 robots = env.robot_list
 dt = env.step_time
 print(f"{len(robots)} robots, tau={args.tau}, max speed={args.max_speed}")

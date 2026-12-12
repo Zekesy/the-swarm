@@ -4,6 +4,11 @@ along it with pure pursuit.
 
 Example:
     python run_path_follower.py --world three_doors_diff --lookahead 1.5 --speed 1.0
+    python run_path_follower.py --world maze_diff                    # lookahead 1.5 (default)
+    python run_path_follower.py --world rooms_diff
+    python run_path_follower.py --world maze_diff --lookahead 0.75   # hugs the path tightly
+    python run_path_follower.py --world rooms_diff --show-search     # animate A* first
+    python run_path_follower.py --world three_doors_diff --lookahead 3.0   # FAILS: cuts the corner into the wall
 """
 import argparse
 import math
@@ -20,7 +25,7 @@ import matplotlib.pyplot as plt
 
 parser = argparse.ArgumentParser(description="Plan a path, then follow it with pure pursuit in IR-SIM")
 parser.add_argument("--world", default="three_doors_diff",
-                    help="world file name in worlds/ (no .yaml)")
+                    help="world file name in worlds/path_following/ (no .yaml)")
 parser.add_argument("--algo", choices=["a_star", "dijkstra"], default="a_star")
 parser.add_argument("--heuristic", choices=list(HEURISTICS), default="octile",
                     help="only used by a_star")
@@ -34,7 +39,7 @@ parser.add_argument("--show-search", action=argparse.BooleanOptionalAction, defa
                     help="animate the planner's explored cells before driving")
 args = parser.parse_args()
 
-env = irsim.make(f"worlds/{args.world}.yaml")
+env = irsim.make(f"worlds/path_following/{args.world}.yaml")
 
 
 env_map = env.get_map(resolution=0.5)

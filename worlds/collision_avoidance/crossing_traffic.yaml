@@ -1,0 +1,105 @@
+world:
+  height: 20          # metres (y)
+  width: 20           # metres (x)
+  step_time: 0.1
+  offset: [0, 0]
+
+# Two groups crossing at right angles: 4 robots head east, 4 head north.
+# Each group starts in a column 1.6 m apart, so robots must avoid robots from BOTH groups.
+
+robot:
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [2.00, 7.60, 0]
+    goal: [18.00, 7.60, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: royalblue
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [2.00, 9.20, 0]
+    goal: [18.00, 9.20, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: tomato
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [2.00, 10.80, 0]
+    goal: [18.00, 10.80, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: seagreen
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [2.00, 12.40, 0]
+    goal: [18.00, 12.40, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: orange
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [7.60, 2.00, 0]
+    goal: [7.60, 18.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: purple
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [9.20, 2.00, 0]
+    goal: [9.20, 18.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: teal
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [10.80, 2.00, 0]
+    goal: [10.80, 18.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: gold
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [12.40, 2.00, 0]
+    goal: [12.40, 18.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: deeppink
+    plot:
+      show_trajectory: true
+      show_goal: true

@@ -1,0 +1,105 @@
+world:
+  height: 20          # metres (y)
+  width: 20           # metres (x)
+  step_time: 0.1
+  offset: [0, 0]
+
+# Two lines of 4 robots swap sides head-on.
+# Many head-on pairs at once, all on exactly matching lines.
+
+robot:
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [2.00, 7.00, 0]
+    goal: [18.00, 7.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: royalblue
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [2.00, 9.00, 0]
+    goal: [18.00, 9.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: tomato
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [2.00, 11.00, 0]
+    goal: [18.00, 11.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: seagreen
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [2.00, 13.00, 0]
+    goal: [18.00, 13.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: orange
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [18.00, 7.00, 0]
+    goal: [2.00, 7.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: purple
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [18.00, 9.00, 0]
+    goal: [2.00, 9.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: teal
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [18.00, 11.00, 0]
+    goal: [2.00, 11.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: gold
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [18.00, 13.00, 0]
+    goal: [2.00, 13.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: deeppink
+    plot:
+      show_trajectory: true
+      show_goal: true

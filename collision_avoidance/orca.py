@@ -66,15 +66,24 @@ def project_onto_line(v, point, n) -> tuple[float, float]:
     return v 
 
 def line_intersection(p1, n1, p2, n2):
+    """Find candidate velocity that sits at the intersection of 2 halfplanes"""
+    # Rotate normal by 90 to get direction of the halfplane line
     d1 =(-n1[1], n1[0])
+
+    # Gives the per_step change when following along line 1 relative to line 2
+    # "how much steps goes straight away from line 2"
     per_step = dot(d1, n2)
 
     # parallel lines check
     if abs(per_step) < 1e-9:
         return None
+    
+    # distance from line 1 and line 2
     gap = dot((p2[0] - p1[0], p2[1] - p1[1]), n2) 
-    t = gap / per_step
+    t = gap / per_step # Find how many steps it will take a along line 1
 
+    # Find the point along line 1 that intersects
+    # Multiply steps with unit vector d (direction along lne 1)+ current position
     crossing_point = p1[0] + t * d1[0], p1[1] + t * d1[1] 
 
     return crossing_point
@@ -170,12 +179,14 @@ def choose_velocity(robot, others, goal, max_speed, tau, dt) -> tuple[float, flo
         hp = orca_halfplane(pA, vA, pB, vB, robot.radius + b.radius, tau)
         if hp is not None:              # None = already overlapping, skip for now
             halfplanes.append(hp)       # hp is (point, n)
-            v = project_onto_line(v_pref, hp[0], hp[1])
+            v = project_onto_line(v_pref, hp[0], hp[1]) # Find closest v to v_pref on hp
             if within_speed(v, max_speed):
                 candidates.append(v)
 
     candidates.extend(candidate_velocities(v_pref, max_speed, n_speeds=5, n_angles=16))
 
+    # Linear Programming search to find candidate velocities
+    # Loop through all pairs of half planes and 
     for i in range(len(halfplanes)):
         for j in range(i + 1, len(halfplanes)):
             p1, n1 = halfplanes[i]

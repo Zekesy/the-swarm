@@ -1,3 +1,17 @@
+"""
+Plan a path on an occupancy grid with A* or Dijkstra and animate the search.
+Worlds are in worlds/path_finding/.
+
+Examples:
+    python run_path_planner.py                                       # maze, A* + octile
+    python run_path_planner.py --world rooms
+    python run_path_planner.py --world rooms --algo dijkstra         # explores in rings, many more cells
+    python run_path_planner.py --world three_doors                   # octile picks the right door
+    python run_path_planner.py --world three_doors --heuristic manhattan   # overestimates, wrong door
+    python run_path_planner.py --world three_doors --heuristic euclidean
+    python run_path_planner.py --world blocked_test                  # start/goal inside inflation get moved
+    python run_path_planner.py --world maze --no-keep-explored       # only show the newest explored cells
+"""
 import sys
 import math
 import numpy as np
@@ -11,7 +25,7 @@ import argparse
 
 parser = argparse.ArgumentParser(description="Grid path planning in IR-SIM")
 parser.add_argument("--world", default="maze",
-                    help="world file name in worlds/ (no .yaml)")
+                    help="world file name in worlds/path_finding/ (no .yaml)")
 parser.add_argument("--algo", choices=["a_star", "dijkstra"], default="a_star")
 parser.add_argument("--heuristic", choices=list(HEURISTICS), default="octile",
                     help="only used by a_star")
@@ -21,7 +35,7 @@ args = parser.parse_args()
 
 world = args.world
 algo = args.algo
-env = irsim.make(f"worlds/{world}.yaml")
+env = irsim.make(f"worlds/path_finding/{world}.yaml")
 
 map = env.get_map(resolution=0.5)
 grid = map.grid

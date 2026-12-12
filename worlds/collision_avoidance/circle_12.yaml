@@ -1,0 +1,153 @@
+world:
+  height: 24          # metres (y)
+  width: 24           # metres (x)
+  step_time: 0.1
+  offset: [0, 0]
+
+# 12 robots on a circle of radius 9 m, each heading to the opposite point.
+# A denser version of circle_swap: watch how often the fallback is needed.
+
+robot:
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [21.00, 12.00, 0]
+    goal: [3.00, 12.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: royalblue
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [19.79, 16.50, 0]
+    goal: [4.21, 7.50, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: tomato
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [16.50, 19.79, 0]
+    goal: [7.50, 4.21, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: seagreen
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [12.00, 21.00, 0]
+    goal: [12.00, 3.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: orange
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [7.50, 19.79, 0]
+    goal: [16.50, 4.21, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: purple
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [4.21, 16.50, 0]
+    goal: [19.79, 7.50, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: teal
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [3.00, 12.00, 0]
+    goal: [21.00, 12.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: gold
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [4.21, 7.50, 0]
+    goal: [19.79, 16.50, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: deeppink
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [7.50, 4.21, 0]
+    goal: [16.50, 19.79, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: sienna
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [12.00, 3.00, 0]
+    goal: [12.00, 21.00, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: slateblue
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [16.50, 4.21, 0]
+    goal: [7.50, 19.79, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: olive
+    plot:
+      show_trajectory: true
+      show_goal: true
+
+  - kinematics: {name: omni}
+    shape: {name: circle, radius: 0.5}
+    state: [19.79, 7.50, 0]
+    goal: [4.21, 16.50, 0]
+    goal_threshold: 0.3
+    vel_max: [1.5, 1.5]
+    vel_min: [-1.5, -1.5]
+    color: crimson
+    plot:
+      show_trajectory: true
+      show_goal: true
