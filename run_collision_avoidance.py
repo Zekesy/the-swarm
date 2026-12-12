@@ -13,7 +13,7 @@ Example:
 
     tau 3 works in every world above. Failures worth comparing:
     python run_collision_avoidance.py --world circle_swap --tau 7    # FAILS: robots deadlock, none arrive
-    python run_collision_avoidance.py --world overtaking --tau 1     # FAILS: reacts too late, collides
+    python run_collision_avoidance.py --world overtaking --tau 1     # FAILS: one robot gets stuck, sometimes collides
 """
 import argparse
 
