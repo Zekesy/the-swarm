@@ -1,4 +1,5 @@
 import math
+import random
 
 from collision_avoidance.velocity_obstacle import in_velocity_obstacle
 
@@ -153,6 +154,11 @@ def choose_velocity(robot, others, goal, max_speed, tau, dt) -> tuple[float, flo
     pA = (robot.state[0, 0], robot.state[1, 0])
     vA = (robot.velocity_xy[0, 0], robot.velocity_xy[1, 0])
     v_pref = preferred_velocity(pA, max_speed, goal, dt)
+    
+    # Random nudge to maybe avoid freeze situations where all robots dont move
+    angle = random.uniform(0, 2 * math.pi)
+    size = random.uniform(0, 0.05)
+    v_pref = (v_pref[0] + size * math.cos(angle), v_pref[1] + size * math.sin(angle))
 
     # One half-plane per neighbour, built once per step (not per candidate)
     halfplanes = []
