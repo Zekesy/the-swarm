@@ -4,6 +4,7 @@ every step with velocity obstacles (VO). No static obstacles yet.
 
 Example:
     python run_collision_avoidance.py --world head_on_swap --tau 3
+    python run_collision_avoidance.py --world circle_swap --tau 7
 """
 import argparse
 

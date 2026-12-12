@@ -52,32 +52,33 @@ def is_safe(v, robot, others, tau) -> bool:
             return False
     
     return True
-# DEPRECATED FOR NOW SWITCHING TO HALFPLANE 
-# def choose_velocity(robot, others, goal, max_speed, tau, dt) -> tuple[float, float]:
-#     # Calculate preferred velocity
-#     robot_xy = (robot.state[0,0], robot.state[1,0])
-#     v_pref = preferred_velocity(robot_xy, max_speed, goal, dt)
+def within_speed(v, max_speed):
+    return math.hypot(v[0], v[1]) <= max_speed +  1e-9
 
-#     # Generate possible candidates, preferred vel + no moving included
-#     candidates = candidate_velocities(v_pref, max_speed, n_speeds=5, n_angles=16)
+def project_onto_line(v, point, n) -> tuple[float, float]:
+    # how far v is from the line measured straight out along n
+    # s is speed since v is velocity, magnitude is speed
+    s = dot((v[0] - point[0], v[1] - point[1]), n)
     
-#     # Filter out unsafe candidates
-#     safe = []
-#     for candidate in candidates: 
-#         if is_safe(candidate, robot, others, tau):
-#             safe.append(candidate)
-    
-#     # Choose best fit candidate
-#     # The choice is "change plan as little as possible"
-#     best_dist = math.inf 
-#     best_v = (0.0, 0.0)
-#     for v in safe: 
-#         d = dist_two_points(v,v_pref)
-#         if d < best_dist:
-#             best_v = v
-#             best_dist = d 
+    # Step back the point toward the line by exactly that distance along n
+    v = (v[0] - s * n[0], v[1] - s * n[1])
 
-#     return best_v
+    return v 
+
+def line_intersection(p1, n1, p2, n2):
+    d1 =(-n1[1], n1[0])
+    per_step = dot(d1, n2)
+
+    # parallel lines check
+    if abs(per_step) < 1e-9:
+        return None
+    gap = dot((p2[0] - p1[0], p2[1] - p1[1]), n2) 
+    t = gap / per_step
+
+    crossing_point = p1[0] + t * d1[0], p1[1] + t * d1[1] 
+
+    return crossing_point
+        
 
 def orca_halfplane(pA, vA, pB, vB, r_sum, tau):
     p_rel = pB[0] - pA[0], pB[1] - pA[1] # where B is, seen from A
@@ -148,7 +149,7 @@ def orca_halfplane(pA, vA, pB, vB, r_sum, tau):
 
 def satisfies(v, point, n):
     """True if velocity v is on the allowed side of the half-plane."""
-    return dot((v[0] - point[0], v[1] - point[1]), n) >= 0
+    return dot((v[0] - point[0], v[1] - point[1]), n) >= 1e-9
 
 def choose_velocity(robot, others, goal, max_speed, tau, dt) -> tuple[float, float]:
     pA = (robot.state[0, 0], robot.state[1, 0])
@@ -162,15 +163,28 @@ def choose_velocity(robot, others, goal, max_speed, tau, dt) -> tuple[float, flo
 
     # One half-plane per neighbour, built once per step (not per candidate)
     halfplanes = []
+    candidates = [] # new velocity candidates
     for b in others:
         pB = (b.state[0, 0], b.state[1, 0])
         vB = (b.velocity_xy[0, 0], b.velocity_xy[1, 0])
         hp = orca_halfplane(pA, vA, pB, vB, robot.radius + b.radius, tau)
         if hp is not None:              # None = already overlapping, skip for now
             halfplanes.append(hp)       # hp is (point, n)
+            v = project_onto_line(v_pref, hp[0], hp[1])
+            if within_speed(v, max_speed):
+                candidates.append(v)
 
-    candidates = candidate_velocities(v_pref, max_speed, n_speeds=5, n_angles=16)
+    candidates.extend(candidate_velocities(v_pref, max_speed, n_speeds=5, n_angles=16))
 
+    for i in range(len(halfplanes)):
+        for j in range(i + 1, len(halfplanes)):
+            p1, n1 = halfplanes[i]
+            p2, n2 = halfplanes[j]
+            crossing = line_intersection(p1, n1, p2, n2)
+            if crossing is not None and within_speed(crossing, max_speed):
+                candidates.append(crossing)
+
+    
     # Keep candidates on the allowed side of EVERY half-plane
     safe = [v for v in candidates
             if all(satisfies(v, point, n) for point, n in halfplanes)]
