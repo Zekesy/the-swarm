@@ -29,3 +29,4 @@ tmp/
 
 # README demo GIFs (the *.gif rule above would otherwise ignore them)
 !assets/*.gif
+STUDY_PLAN.md

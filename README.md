@@ -146,3 +146,7 @@ the other robots' positions and velocities.
 - Red Blob Games: A\* and path finding articles
 - Lynch & Park, *Modern Robotics*
 - PythonRobotics (Atsushi Sakai) on GitHub
+
+## License
+
+[MIT](LICENSE) © 2026 Zeke Sy
