@@ -80,3 +80,12 @@ def boundary_recovery(position, velocity, bounds, margin, vel_max) -> np.ndarray
             desired[axis] = -vel_max
 
     return desired - velocity
+
+def dot(a: np.ndarray, b: np.ndarray) -> float:
+    if len(a) != len(b):
+        raise ValueError(f"vectors have different lengths: {len(a)} and {len(b)}")
+    total = 0.0
+    for i in range(0, len(a)):
+       total +=  a[i] * b[i]
+
+    return total
