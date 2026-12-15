@@ -17,6 +17,28 @@ the way.
 | ![Boids flocking while two predators hunt them](assets/ex_boids.gif) | ![Robot following a potential field around obstacles to the goal](assets/ex_potential_fields.gif) | ![A* path through a maze](assets/ex_a_star.gif) |
 | Flocking with field of view, soft walls and fleeing (2× speed) | Attraction to the goal plus repulsion from obstacles | Shortest path on an occupancy grid |
 
+## ORCA comparison
+
+`run_collision_avoidance.py` runs every world twice, side by side in one window:
+our ORCA (`collision_avoidance/orca.py`) on the left, and IR-SIM's built-in ORCA on
+the right. IR-SIM's version wraps RVO2, the reference ORCA library by the
+original paper's authors. Both sides get the same robots, goals, time horizon
+and speed limit, and the two halves can't see each other.
+
+![Our ORCA (left) gets all 12 robots across circle_12 while IR-SIM's ORCA (right) freezes in a ring](assets/ex_orca_vs_irsim.gif)
+
+In `circle_12` (above) our version gets every robot across, while IR-SIM's
+freezes in a ring around the center. The scene is perfectly symmetric and RVO2
+is deterministic, so every robot computes the mirror image of the same answer
+and they all stop together. Our version adds a small random nudge to each
+robot's preferred velocity, which breaks the symmetry. RVO2's own circle
+example does the same thing.
+
+The two also solve for the new velocity differently. RVO2 solves an exact
+linear program in C++, so it is much faster. Ours is plain Python: it builds a
+set of candidate velocities and keeps the allowed one closest to the
+preferred velocity.
+
 ## What's here
 
 | Module | What it does | Key idea |
@@ -94,49 +116,8 @@ chasing, the arc it steers along and the robot's trail are drawn every step.
 
 The collision avoidance worlds have several omni robots and no walls. Every
 robot picks its own velocity each step with ORCA, using the same snapshot of
-the other robots' positions and velocities.
-
-## Lessons learned
-
-**Steering (boids)**
-
-- **Steer, don't replace.** New velocity = current + limited steering. Returning
-  a steering vector as the velocity (`v_next = desired − v`) makes agents
-  oscillate every step.
-- **Keep the per-step change below the minimum speed** so agents can only turn, never reverse.
-- **Prioritize with separate budgets.** Walls > fleeing > flocking, so an
-  important rule can't be outvoted.
-
-**Potential fields**
-
-- **Bowl near, cone far.** A quadratic (bowl) potential's pull grows with
-  distance, so it is far too strong far from the goal. Switch to a cone (constant
-  pull) beyond a threshold.
-- **Repulsion only acts within an influence range**, and grows quickly as the gap shrinks.
-- **Local minima are built in.** Where attraction and repulsion cancel, the robot
-  stops short of the goal. That is the motivation for global planners.
-
-**Path planning**
-
-- **Dijkstra is A\* with `h = 0`.** The only difference is what orders the heap.
-- **Integer move costs:** a straight step costs 10 and a diagonal 14 (√2 ≈ 1.414).
-- **Match the heuristic to the moves.** Octile distance is exactly the cost of the
-  best 8-connected route on an empty grid, so it guides the search best. Euclidean
-  ignores the grid and underestimates most moves, so A\* explores more cells.
-  With the diagonal rounded to 14 it also slightly overestimates pure diagonals
-  (14.14 vs 14), which technically breaks A\*'s guarantee of the shortest path.
-- **An overestimating heuristic gives longer paths.** Manhattan assumes only
-  straight moves, so it prices a diagonal step at 10 + 10 = 20 instead of 14.
-  A\* then trusts the heuristic too much and commits to a worse route. It also
-  doesn't guarantee a faster search: in `three_doors` it explores more cells
-  than octile.
-
-**IR-SIM**
-
-- **Omni robots take body-frame velocity commands.** Do the math in the
-  world frame, then convert once with `vel_world2body`.
-- **Omni robots never change theta.** Use the velocity direction as the heading.
-- **Set `vel_max`/`vel_min` in the YAML.** The default omni limit is 1 per axis.
+the other robots' positions and velocities. The runner shows our ORCA and
+IR-SIM's ORCA side by side (see [ORCA comparison](#orca-comparison)).
 
 ## Resources
 
